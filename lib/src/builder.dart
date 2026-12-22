@@ -75,6 +75,7 @@ class ReceiptBuilder {
 
   final List<int> _bytes = [];
   final List<int> _unmappable = [];
+  final List<String> _rendered = [];
 
   /// The number of columns a line can hold.
   int get width => columns ?? paper.columns;
@@ -82,11 +83,26 @@ class ReceiptBuilder {
   /// Characters this receipt could not encode, in the order they were met.
   List<int> get unmappableRunes => List.unmodifiable(_unmappable);
 
-  /// Shapes and reorders [text] if this receipt is in [ArabicMode.shaped].
+  /// Shapes and reorders [text] for the printer.
+  ///
+  /// Shaping depends on [arabicMode]; the reordering does not, because a
+  /// printer always prints the bytes left to right, whatever the firmware does
+  /// about joining letters.
   String prepare(String text) {
-    if (arabicMode == ArabicMode.raw) return text;
-    return Bidi.toVisual(ArabicShaper.shape(text));
+    final shaped =
+        arabicMode == ArabicMode.shaped ? ArabicShaper.shape(text) : text;
+    return Bidi.toVisual(shaped);
   }
+
+  /// Every line this receipt has written, as it was written: before shaping
+  /// and before reordering.
+  ///
+  /// For previews and for tests that care about the layout rather than the
+  /// bytes. A QR code appears as [qrPlaceholder].
+  List<String> get logicalLines => List.unmodifiable(_rendered);
+
+  /// What [renderedLines] shows where a QR code is printed.
+  static const String qrPlaceholder = '[QR]';
 
   /// Writes one line, aligned.
   void line(
@@ -106,6 +122,7 @@ class ReceiptBuilder {
     _bytes.addAll(EscPos.align(_alignCode(align)));
     _bytes.addAll(_encode(prepared));
     _bytes.addAll(EscPos.lineFeed);
+    _rendered.add(text);
     if (widthScale != 1 || heightScale != 1) _bytes.addAll(EscPos.textSize());
     if (underline) _bytes.addAll(EscPos.underline(0));
     if (bold) _bytes.addAll(EscPos.bold(false));
@@ -144,21 +161,23 @@ class ReceiptBuilder {
     bool bold = false,
     String filler = ' ',
   }) {
-    final labelText = prepare(label);
-    final valueText = prepare(value);
-    final labelLength = labelText.runes.length;
-    final valueLength = valueText.runes.length;
+    // Widths are measured on the shaped text, because a lam-alef ligature is
+    // one glyph on the paper; the row itself is written unshaped and shaped
+    // once by [line].
+    final labelLength = _shapedLength(label);
+    final valueLength = _shapedLength(value);
     final gap = width - labelLength - valueLength;
 
-    String text;
+    // The row is written in reading order: the label, then the gap, then the
+    // value. Bidi puts the value on the left when the row reads right to left,
+    // which is what the printer needs.
+    final String text;
     if (gap < 1) {
       final room = width - valueLength - 1;
-      final trimmed = _truncate(labelText, room < 1 ? 0 : room);
-      text = rtl ? '$valueText $trimmed' : '$trimmed $valueText';
-    } else if (rtl) {
-      text = '$valueText${filler * gap}$labelText';
+      final trimmed = _truncate(label, room < 1 ? 0 : room);
+      text = '$trimmed $value';
     } else {
-      text = '$labelText${filler * gap}$valueText';
+      text = '$label${filler * gap}$value';
     }
     line(text, bold: bold);
   }
@@ -180,6 +199,7 @@ class ReceiptBuilder {
     _bytes.addAll(EscPos.align(_alignCode(align)));
     _bytes.addAll(EscPos.qr(data.codeUnits, moduleSize: moduleSize));
     _bytes.addAll(EscPos.lineFeed);
+    _rendered.add(qrPlaceholder);
   }
 
   /// Writes a Code 128 barcode for [data].
@@ -187,6 +207,7 @@ class ReceiptBuilder {
     _bytes.addAll(EscPos.align(_alignCode(align)));
     _bytes.addAll(EscPos.barcodeCode128(data.codeUnits, height: height));
     _bytes.addAll(EscPos.lineFeed);
+    _rendered.add('[barcode $data]');
   }
 
   /// Feeds [lines] lines of paper.
@@ -222,6 +243,10 @@ class ReceiptBuilder {
         Align.centre => 1,
         Align.right => 2,
       };
+
+  int _shapedLength(String text) => arabicMode == ArabicMode.shaped
+      ? ArabicShaper.shape(text).runes.length
+      : text.runes.length;
 
   static String _truncate(String text, int max) {
     final runes = text.runes.toList();

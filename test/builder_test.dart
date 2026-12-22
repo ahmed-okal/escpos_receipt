@@ -30,19 +30,23 @@ void main() {
       expect(line.length, 48);
     });
 
-    test('a row puts the price on the left', () {
+    test('a row reads label first and prints the price on the left', () {
       final builder = ReceiptBuilder(
         paper: PaperWidth.mm58,
         codePage: CodePage.cp1256,
         arabicMode: ArabicMode.raw,
       )..row('كافيه', '25');
-      final text = String.fromCharCodes(
+
+      // Written in reading order: the label, then the price.
+      final logical = builder.logicalLines.single;
+      expect(logical.startsWith('كافيه'), isTrue);
+      expect(logical.trimRight().endsWith('25'), isTrue);
+
+      // Printed for a left-to-right printer: the price comes out first.
+      final printed = String.fromCharCodes(
         builder.body.sublist(3, builder.body.length - 1),
       );
-      expect(text.startsWith('25'), isTrue);
-      // The bytes are CP1256, so compare against the encoded label.
-      final label = String.fromCharCodes(encode('كافيه', CodePage.cp1256));
-      expect(text.trimRight().endsWith(label), isTrue);
+      expect(printed.startsWith('25'), isTrue);
     });
 
     test('a row keeps at least one space when the text is too long', () {

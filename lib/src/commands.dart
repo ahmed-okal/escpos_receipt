@@ -30,18 +30,38 @@ abstract final class EscPos {
   static List<int> feed(int lines) => [0x1B, 0x64, lines];
 
   /// `GS V m` - cut: 0 full, 1 partial.
-  static List<int> cut({bool partial = false}) =>
-      [0x1D, 0x56, partial ? 1 : 0];
+  static List<int> cut({bool partial = false}) => [0x1D, 0x56, partial ? 1 : 0];
 
   /// `ESC p m t1 t2` - pulse the cash drawer connected to the printer.
-  static List<int> kickDrawer({int pin = 0, int onTime = 120, int offTime = 240}) =>
+  static List<int> kickDrawer(
+          {int pin = 0, int onTime = 120, int offTime = 240}) =>
       [0x1B, 0x70, pin, onTime, offTime];
 
   /// `GS ( k` - print a QR code. `data` is encoded as UTF-8 bytes.
-  static List<int> qr(List<int> data, {int moduleSize = 4, int errorCorrection = 49}) {
-    final store = <int>[0x1D, 0x28, 0x6B, data.length + 3, 0x00, 0x31, 0x50, 0x30, ...data];
+  static List<int> qr(List<int> data,
+      {int moduleSize = 4, int errorCorrection = 49}) {
+    final store = <int>[
+      0x1D,
+      0x28,
+      0x6B,
+      data.length + 3,
+      0x00,
+      0x31,
+      0x50,
+      0x30,
+      ...data
+    ];
     final size = <int>[0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, moduleSize];
-    final level = <int>[0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, errorCorrection];
+    final level = <int>[
+      0x1D,
+      0x28,
+      0x6B,
+      0x03,
+      0x00,
+      0x31,
+      0x45,
+      errorCorrection
+    ];
     final print = <int>[0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30];
     return [...store, ...size, ...level, ...print];
   }

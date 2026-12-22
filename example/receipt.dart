@@ -9,7 +9,7 @@ ReceiptBuilder sampleReceipt() {
   )
     ..centre('كافيه النخيل', bold: true, heightScale: 2)
     ..centre('CAFE EL NAKHEEL')
-    ..centre('١٢ شارع الجيش، طنطا')
+    ..centre('12 شارع الجيش، طنطا')
     ..divider()
     ..row('لاتيه كبير', '25.00')
     ..row('كرواسون بالشوكولاتة', '18.00')

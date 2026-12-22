@@ -1,5 +1,7 @@
 # escpos_receipt
 
+[![CI](https://github.com/ahmed-okal/escpos_receipt/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmed-okal/escpos_receipt/actions/workflows/ci.yml)
+
 Build thermal-printer receipts in Dart, in Arabic and in English, and print them
 to one printer or to every printer on the shop network.
 

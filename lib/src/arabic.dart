@@ -98,9 +98,8 @@ abstract final class ArabicShaper {
 
       // Lam followed by an alef becomes one glyph, so the alef is consumed.
       if (rune == 0x0644 && next != null && _alefVariants.contains(next)) {
-        final ligature = joinsPrevious
-            ? lamAlefFinal[next]
-            : lamAlefIsolated[next];
+        final ligature =
+            joinsPrevious ? lamAlefFinal[next] : lamAlefIsolated[next];
         if (ligature != null) {
           out.add(ligature);
           previousJoinsForward = false;
@@ -124,7 +123,10 @@ abstract final class ArabicShaper {
 
   static int _pickForm(int rune, bool joinsPrevious, bool joinsNext) {
     if (joinsPrevious && joinsNext) {
-      return medialForms[rune] ?? initialForms[rune] ?? finalForms[rune] ?? rune;
+      return medialForms[rune] ??
+          initialForms[rune] ??
+          finalForms[rune] ??
+          rune;
     }
     if (joinsPrevious) {
       return finalForms[rune] ?? isolatedForms[rune] ?? rune;
@@ -241,7 +243,8 @@ abstract final class Bidi {
           break;
         }
       }
-      resolved.add(_Run(run.text, before != null && before == after ? before : _Class.neutral));
+      resolved.add(_Run(run.text,
+          before != null && before == after ? before : _Class.neutral));
     }
     // Merge neighbours that now share a direction.
     final merged = <_Run>[];
